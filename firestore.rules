@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (must match authenticated request.auth.uid)
+    // Fields:
+    //   - uid: string (required, immutable, must equal userId, 1..128 chars)
+    //   - email: string (optional, valid email format, <= 320 chars)
+    //   - displayName: string (required, 1..100 chars)
+    //   - photoUrl: string (optional, valid http/https URL, <= 2048 chars)
+    //   - role: string (required, immutable by client, must be 'user')
+    //   - createdAt: timestamp (required, immutable, equals request.time on create)
+    //   - updatedAt: timestamp (required, equals request.time on write)
+    //
+    // Collection: items
+    // Document ID: {itemId} (auto-generated)
+    // Fields:
+    //   - name: string (required, 1..200 chars)
+    //   - ownerId: string (required, immutable, must equal request.auth.uid, 1..128 chars)
+    //   - createdAt: timestamp (required, immutable, equals request.time on create)
+    //   - updatedAt: timestamp (required, equals request.time on write)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 320 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 2048 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasRequiredFields(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoUrl', 'role', 'createdAt', 'updatedAt']) &&
+             validStringLength(data, 'uid', 1, 128) &&
+             validStringLength(data, 'displayName', 1, 100) &&
+             data.role == 'user' &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('photoUrl' in data) || isValidUrl(data.photoUrl));
+    }
+
+    function isValidItem(data) {
+      return hasRequiredFields(['name', 'ownerId', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields(['name', 'ownerId', 'createdAt', 'updatedAt']) &&
+             validStringLength(data, 'name', 1, 200) &&
+             validStringLength(data, 'ownerId', 1, 128) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data) &&
+                       request.resource.data.uid == userId &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['uid', 'role', 'createdAt']) &&
+                       request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId);
+    }
+
+    match /items/{itemId} {
+      allow read: if isAuthenticated() &&
+                     resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated() &&
+                       isValidItem(request.resource.data) &&
+                       request.resource.data.ownerId == request.auth.uid &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+      allow update: if isAuthenticated() &&
+                       resource.data.ownerId == request.auth.uid &&
+                       isValidItem(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['ownerId', 'createdAt']) &&
+                       request.resource.data.updatedAt == request.time;
+      allow delete: if isAuthenticated() &&
+                       resource.data.ownerId == request.auth.uid;
+    }
+
+    // Default deny all other documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

@@ -1,0 +1,39 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "shop-computer-a2dad",
+          "appId": "1:552952306377:android:1c8e70cbb9b44fbd8acb18",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "shop-computer-a2dad",
+          "configurations": {
+            "android": "1:552952306377:android:1c8e70cbb9b44fbd8acb18",
+            "ios": "1:552952306377:ios:e8a2b86e4940a5998acb18",
+            "web": "1:552952306377:web:7f726019a84f72dc8acb18"
+          }
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Shop Computer",
+        "supportEmail": "mzan27046@gmail.com",
+        "authorizedRedirectUris": [
+          "https://shop-computer-a2dad.firebaseapp.com/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

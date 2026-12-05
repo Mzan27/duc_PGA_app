@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "552952306377",
+    "project_id": "shop-computer-a2dad",
+    "storage_bucket": "shop-computer-a2dad.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:552952306377:android:1c8e70cbb9b44fbd8acb18",
+        "android_client_info": {
+          "package_name": "com.example.duc_edu_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBXaL2ETou9HoSbQHcjC059XW6wU6c8tro"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
